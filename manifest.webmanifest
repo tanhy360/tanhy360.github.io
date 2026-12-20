@@ -1,0 +1,30 @@
+{
+  "name": "Tân Hy 360",
+  "short_name": "Tân Hy 360",
+  "description": "Tân Hy 360 – Nền tảng công dân số. Gắn kết cộng đồng – Kiến tạo tương lai. Thôn Tân Hy – Xã Vạn Tường.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#071A3D",
+  "theme_color": "#B9092C",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
