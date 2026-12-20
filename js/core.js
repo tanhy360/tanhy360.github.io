@@ -84,7 +84,9 @@ const today = () => { const d = new Date(); return p2(d.getDate()) + '/' + p2(d.
 const dkey = s => { const m = String(s || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? +m[3] * 10000 + +m[2] * 100 + +m[1] : 0; };
 const daysAgo = s => { const m = String(s || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? (Date.now() - new Date(+m[3], +m[2] - 1, +m[1]).getTime()) / 864e5 : 999; };
 const initials = n => { const p = String(n || '?').trim().split(/\s+/); return (p[p.length - 1] || '?')[0].toUpperCase(); };
-const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
+/* 4.1.2: tách bộ nhớ theo đường dẫn app – bản thử (/tanhy360-thu/) và bản chính thức (/) cùng tên miền không đọc lẫn dữ liệu lưu tạm, phiên của nhau */
+const NSK = (() => { try { return 'th360@' + location.pathname.replace(/[^/]*$/, '') + ':'; } catch (e) { return 'th360:'; } })();
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(NSK + k)); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(NSK + k) : localStorage.setItem(NSK + k, JSON.stringify(v)); } catch (e) { } } };
 function toast(m, ms) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', ms || 3200); }
 function loading(on) { $('#loading').style.display = on ? 'grid' : 'none'; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -94,8 +96,9 @@ function appUrl() { return CFG.APP_URL || (location.protocol.startsWith('http') 
 /* ---------- Kết nối máy chủ: hết giờ chờ 25 giây, thử lại 1 lần với thao tác chỉ đọc ---------- */
 /* Phiên đăng nhập: chỉ giữ trong sessionStorage (đóng app/tab là hết), máy chủ cấp phiên ngắn hạn (cán bộ 8 giờ, người dân 12 giờ).
    Không lưu mật khẩu, PIN. Xóa phiên cũ của bản 2.0 nếu còn trong localStorage. */
-const sesGet = () => { try { return JSON.parse(sessionStorage.getItem('ses')); } catch (e) { return null; } };
-const sesSet = v => { try { v == null ? sessionStorage.removeItem('ses') : sessionStorage.setItem('ses', JSON.stringify(v)); } catch (e) { } };
+const sesGet = () => { try { return JSON.parse(sessionStorage.getItem(NSK + 'ses')); } catch (e) { return null; } };
+const sesSet = v => { try { v == null ? sessionStorage.removeItem(NSK + 'ses') : sessionStorage.setItem(NSK + 'ses', JSON.stringify(v)); } catch (e) { } };
+try { ['ses', 'pub:info', 'pub:thongBao', 'pub:tinTuc'].forEach(k => { sessionStorage.removeItem(k); localStorage.removeItem(k); }); } catch (e) { }   // dọn khóa cũ dùng chung
 try { localStorage.removeItem('ses'); } catch (e) { }
 let SES = sesGet();
 const READ_ONLY = ['info', 'thongBao', 'tinTuc', 'getData', 'hoCuaToi', 'phanAnhCuaToi', 'bienDongCuaToi', 'xemAnh'];
