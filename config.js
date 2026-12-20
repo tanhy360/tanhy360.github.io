@@ -1,14 +1,12 @@
 /*
- * CẤU HÌNH TÂN HY 360. Không đưa khóa bí mật, mật khẩu hay dữ liệu dân cư vào file này (file công khai trên GitHub).
+ * CẤU HÌNH TÂN HY 360 – BẢN CHÍNH THỨC. Không đưa khóa bí mật, mật khẩu hay dữ liệu dân cư vào file này (file công khai trên GitHub).
  *
- * API_URL : dán "URL ứng dụng web" lấy ở Apps Script (Triển khai → Quản lý các bản triển khai),
- *           dạng https://script.google.com/macros/s/..../exec
+ * API_URL : "URL ứng dụng web" của Apps Script CHÍNH THỨC (Triển khai → Quản lý các bản triển khai).
  * APP_NAME: tên app hiển thị khi chưa tải xong (tên chính thức lấy từ trang CauHinh của Google Sheet).
- *           Nhớ sửa cả "name" và "short_name" trong file manifest.webmanifest cho khớp.
- * APP_URL : đường link app trên GitHub Pages (in lên phiếu cấp mã PIN cho người dân).
+ * APP_URL : đường link app trên GitHub Pages (in lên phiếu, mã QR cho người dân).
  */
 window.APP_CONFIG = {
-  API_URL: '',
+  API_URL: 'https://script.google.com/macros/s/AKfycbwurqPm6YbmFrr4NaLF6uq5k-N-GbMifN5f4NcyL0kZY1QbGQyDAncnOZoWze4j9cCG/exec',
   APP_NAME: 'Tân Hy 360',
-  APP_URL: ''
+  APP_URL: 'https://tanhy360.github.io/'
 };
