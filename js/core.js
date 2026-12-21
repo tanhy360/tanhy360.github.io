@@ -428,8 +428,10 @@ function homNay() {
    ==================================================================== */
 let WX = null;
 const WMO = c => c === 0 ? 'Trời quang' : c <= 3 ? 'Nhiều mây' : c <= 48 ? 'Sương mù' : c <= 57 ? 'Mưa phùn' : c <= 67 ? 'Mưa' : c <= 77 ? 'Mưa đá' : c <= 82 ? 'Mưa rào' : c <= 99 ? 'Dông' : '';
+/* 4.1.2: Sheet tiếng Việt coi dấu chấm là phân cách hàng nghìn (15.3715 → 153715) – tự đưa về đúng độ */
+function toaDoSo(v, max) { let x = parseFloat(String(v == null ? '' : v).trim().replace(/\.(?=.*\.)/g, '').replace(',', '.')); if (!isFinite(x) || x === 0) return NaN; while (Math.abs(x) > max) x /= 10; return parseFloat(x.toPrecision(15)); }
 function loadWeather() {
-  const lat = parseFloat(String(INFO.ViDoThon).replace(',', '.')), lng = parseFloat(String(INFO.KinhDoThon).replace(',', '.'));
+  const lat = toaDoSo(INFO.ViDoThon, 90), lng = toaDoSo(INFO.KinhDoThon, 180);
   if (!isFinite(lat) || !isFinite(lng)) { WX = { msg: 'Chưa đặt tọa độ thôn' }; return; }
   const c = store.get('pub:wx'); if (c && Date.now() - c.t < 18e5) { WX = c.d; return; }
   if (loadWeather.busy) return; loadWeather.busy = true;

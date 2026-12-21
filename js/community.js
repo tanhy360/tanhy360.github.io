@@ -49,20 +49,32 @@ function soDoKhung(tc, ns) {
   const f = re => tc.find(t => re.test(t.ten || ''));
   const cb = f(/chi bộ/i), bt = f(/ban thôn|ban điều hành|ban quản lý thôn/i), mt = f(/mặt trận/i);
   const ten = (org, re) => { const n = org && ns.find(x => x.maToChuc === org.ma && re.test(x.chucDanh || '') && !x.trong && x.hoTen); return n ? ': ' + esc(n.hoTen) : ''; };
-  const hop = (org, cls, tieuDe, dong) => `<div class="sdk-box ${cls} ${org ? 'bam' : ''}" ${org ? `onclick="S.tcSel=${A(org.ma)};render()"` : ''}><b>${esc(tieuDe)}</b><span>${dong.join('<br>')}</span></div>`;
+  const mo = (org, ten) => org ? `S.tcSel=${A(org.ma)};render()` : `sdkMo(${A(ten)})`;
+  const hop = (org, cls, tieuDe, dong, khoa) => `<div class="sdk-box ${cls} bam" role="button" tabindex="0" onclick="${mo(org, khoa)}"><b>${esc(tieuDe)}</b><span>${dong.join('<br>')}</span></div>`;
   const thon = String(INFO.TenThon || 'Thôn Tân Hy').replace(/^thôn\s+/i, '');
   const daDung = [cb, bt, mt].filter(Boolean).map(t => t.ma);
   const duoi = SDK_DUOI.map(([n, re]) => ({ n, org: tc.find(t => daDung.indexOf(t.ma) < 0 && re.test(fold(t.ten))) }));
   duoi.forEach(d => { if (d.org) daDung.push(d.org.ma); });   // mỗi tổ chức chỉ khớp một ô
   tc.filter(t => daDung.indexOf(t.ma) < 0 && !t.chaMa).forEach(t => duoi.push({ n: t.ten, org: t }));
   return `<div class="sdk">
-    ${hop(cb, 'do', 'CHI BỘ THÔN ' + thon.toUpperCase(), ['Bí thư Chi bộ' + ten(cb, /^bí thư/i)].concat(ten(cb, /phó bí thư/i) ? ['Phó Bí thư' + ten(cb, /phó bí thư/i)] : []))}
+    ${hop(cb, 'do', 'CHI BỘ THÔN ' + thon.toUpperCase(), ['Bí thư Chi bộ' + ten(cb, /^bí thư/i)].concat(ten(cb, /phó bí thư/i) ? ['Phó Bí thư' + ten(cb, /phó bí thư/i)] : []), 'Chi bộ thôn')}
     <div class="sdk-mui">${ic('chev', 18)}</div>
-    <div class="sdk-2">${hop(bt, 'xanh', 'BAN THÔN', ['Trưởng thôn' + ten(bt, /^trưởng thôn/i), 'Phó trưởng thôn' + (ten(bt, /phó trưởng thôn/i) || ' (nếu có)')])}${hop(mt, 'la', 'BAN CÔNG TÁC MẶT TRẬN', ['Trưởng ban' + ten(mt, /trưởng ban/i), 'Các thành viên'])}</div>
+    <div class="sdk-2">${hop(bt, 'xanh', 'BAN THÔN', ['Trưởng thôn' + ten(bt, /^trưởng thôn/i), 'Phó trưởng thôn' + (ten(bt, /phó trưởng thôn/i) || ' (nếu có)')], 'Ban thôn')}${hop(mt, 'la', 'BAN CÔNG TÁC MẶT TRẬN', ['Trưởng ban' + ten(mt, /trưởng ban/i), 'Các thành viên'], 'Ban Công tác Mặt trận')}</div>
     <div class="sdk-mui">${ic('chev', 18)}</div>
     <div class="sdk-cap">Các tổ chức, lực lượng và đơn vị phối hợp</div>
-    <div class="sdk-2">${duoi.map(d => `<button class="sdk-o ${d.org ? 'bam' : ''}" ${d.org ? `onclick="S.tcSel=${A(d.org.ma)};render()"` : 'disabled'}>${esc(d.n)}</button>`).join('')}</div>
+    <div class="sdk-2">${duoi.map(d => `<button class="sdk-o bam" onclick="${mo(d.org, d.n)}">${esc(d.n)}</button>`).join('')}</div>
     <p class="muted" style="font-size:12px;text-align:center;margin-top:10px">Nhân sự được cập nhật sau khi Chi bộ, Ban thôn xác nhận.</p></div>`;
+}
+/* Tổ chức chưa nhập vào hệ thống: mở trang giới thiệu khung, chức danh để trống */
+const SDK_CD = { 'Chi bộ thôn': ['Bí thư Chi bộ', 'Phó Bí thư Chi bộ', 'Chi ủy viên'], 'Ban thôn': ['Trưởng thôn', 'Phó Trưởng thôn'],
+  'Ban Công tác Mặt trận': ['Trưởng ban', 'Phó Trưởng ban', 'Thành viên'], 'Chi hội Phụ nữ': ['Chi hội trưởng', 'Chi hội phó'], 'Chi hội Nông dân': ['Chi hội trưởng', 'Chi hội phó'],
+  'Chi đoàn Thanh niên': ['Bí thư Chi đoàn', 'Phó Bí thư Chi đoàn'], 'Chi hội Cựu chiến binh': ['Chi hội trưởng', 'Chi hội phó'], 'Chi hội Người cao tuổi': ['Chi hội trưởng', 'Chi hội phó'],
+  'Tổ công nghệ số cộng đồng': ['Tổ trưởng', 'Tổ viên'], 'Tổ an ninh, trật tự': ['Tổ trưởng', 'Tổ phó', 'Tổ viên'] };
+function sdkMo(ten) {
+  const xom = ten === 'Các xóm và tổ tự quản' ? (INFO.xoms || []) : [];
+  const cd = xom.length ? xom.map(x => 'Trưởng xóm ' + x) : (SDK_CD[ten] || ['Người phụ trách']);
+  openSheet(ten, `<div class="list">${cd.map(c => `<div class="item"><span class="nsav d" style="width:40px;height:40px">${ic('user', 20)}</span><span class="t"><b><i class="muted">Chưa cập nhật nhân sự</i></b><small>${esc(c)}</small></span></div>`).join('')}</div>
+    <p class="muted" style="margin-top:10px">Thông tin tổ chức, nhân sự sẽ được Chi bộ, Ban thôn cập nhật sau khi xác nhận.</p>`);
 }
 function vToChucCN() {
   if (!TCD) { apiPublic('toChuc').then(d => { TCD = d; render(); }).catch(() => { TCD = { toChuc: [], nhanSu: [], tin: [] }; render(); }); return skel(3); }

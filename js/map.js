@@ -21,7 +21,7 @@ function loadLeaflet() {
   });
 }
 function loadDd() { if (role() === 'cb' && D && D.dd) { DD = D.dd; return Promise.resolve(); } return apiPublic('diaDiem').then(d => { DD = d || []; }).catch(() => { DD = DD || []; }); }
-function center() { const a = parseFloat(INFO.ViDoThon), b = parseFloat(INFO.KinhDoThon); return isFinite(a) && isFinite(b) ? [a, b] : null; }
+function center() { const a = toaDoSo(INFO.ViDoThon, 90), b = toaDoSo(INFO.KinhDoThon, 180); return isFinite(a) && isFinite(b) ? [a, b] : null; }
 
 function vMap() {
   if (!DD) { loadDd().then(() => S.tab === 'map' && render()); return skel(3); }
