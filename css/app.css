@@ -388,3 +388,6 @@ button.mcard{color:inherit;font:inherit;text-align:left;cursor:pointer}
 /* 4.1.2: tin chính không có ảnh (tin Google Tin tức không kèm ảnh) – không để khối màu trống lớn */
 .blead.khonganh{display:block!important;border-left:5px solid var(--red,#c8102e)}
 .blead.khonganh .bd{padding:16px 16px 14px}.blead.khonganh b{font-size:22px}
+/* Ô đánh dấu, ô chọn tròn: không kéo dài 100% như ô nhập chữ (sửa lỗi hiển thị danh sách quyền, tổ chức) */
+input[type=checkbox],input[type=radio]{width:18px!important;height:18px;min-width:18px;padding:0!important;margin:0;flex:none;border-radius:4px;accent-color:var(--red);vertical-align:middle}
+.chip:has(input[type=checkbox]){display:inline-flex;align-items:center;gap:6px;width:auto;max-width:100%;white-space:normal;text-align:left}
