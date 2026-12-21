@@ -108,24 +108,37 @@ function vTbQL(){
   return `<div class="hero"><small>Tòa soạn số</small><b>Thông báo</b><span>Nháp → ${can('nd.duyet') ? 'Xuất bản' : 'Chờ duyệt → Xuất bản'} · hẹn giờ đăng · hết hiệu lực tự lưu trữ.</span></div><button class="btn" onclick="formTb()">${ic('plus')} Soạn thông báo</button><div class="list" style="margin-top:12px">${list.map(t=>`<button class="tb ${t.ghim==='Có'?'pin':''}" onclick="formTb(${A(t.ma)})">
     <div class="h">${tbTag(t.loai)}<span>${esc(t.ngay)}</span>${ndTag(t.trangThai)}${t.henDang?`<span class="tag w">Hẹn ${esc(t.henDang)}</span>`:''}${t.hetHan?`<span class="tag">Hết hạn ${esc(t.hetHan)}</span>`:''}${t.chuyenMuc?`<span class="tag">${esc(t.chuyenMuc)}</span>`:''}</div><b>${esc(t.tieuDe)}</b><p>${esc(t.noiDung)}</p></button>`).join('') || emptyArt('Chưa có thông báo.')}</div>`;
 }
-function formTb(ma){
+function formTb(ma, daTai){
+  // 4.1.2: tải danh mục (chuyên mục, tổ chức) trước để các ô là danh sách chọn, không phải gõ mã
+  if (!CD && !daTai) { toast('Đang tải danh mục…'); loadCD().then(() => formTb(ma, true)); return; }
   const t = ma ? D.tb.find(x=>x.ma===ma) : null, cm = (CD && CD.danhMuc && CD.danhMuc.chuyenMuc) || [];
-  if (!CD) loadCD();
+  const tcs = (CD && CD.tc) || [], xoms = INFO.xoms || [];
+  const cmOpts = [['', '— Không chọn —']].concat(cm.map(x => [x, x]));
+  if (t && t.chuyenMuc && cm.indexOf(t.chuyenMuc) < 0) cmOpts.push([t.chuyenMuc, t.chuyenMuc]);
+  const tcOpts = [['', 'Không – tin chung của thôn']].concat(tcs.map(x => [x.ma, x.ten]));
+  if (t && t.toChuc && !tcs.some(x => x.ma === t.toChuc)) tcOpts.push([t.toChuc, t.toChuc]);
+  const dtOpts = [['', 'Toàn thôn (công khai cho mọi người)']].concat(xoms.map(x => ['Xóm:' + x, 'Riêng xóm ' + x]), tcs.map(x => ['Tổ chức:' + x.ma, 'Riêng thành viên ' + x.ten]), [['__tay', 'Khác: gửi riêng hộ, người (nhập mã)…']]);
+  if (t && t.doiTuong && t.doiTuong !== 'Toàn thôn' && !dtOpts.some(o => o[0] === t.doiTuong)) dtOpts.splice(dtOpts.length - 1, 0, [t.doiTuong, t.doiTuong]);
   openForm(t ? 'Sửa thông báo' : 'Soạn thông báo', [
     {k:'tieuDe',label:'Tiêu đề',req:1}, {k:'loai',label:'Loại',type:'select',opts:OPT.loaiTb},
     {k:'noiDung',label:'Nội dung',type:'textarea',rows:8,req:1},
     {k:'anh',label:'Ảnh minh họa (không bắt buộc)',hint:'Bấm "Chọn ảnh từ máy" bên dưới, hoặc dán link ảnh bắt đầu bằng https://. Ảnh hiện công khai trên Bản tin – không dùng ảnh có giấy tờ, biển số, thông tin cá nhân.'},
-    {k:'chuyenMuc',label:'Chuyên mục',list:cm}, {k:'toChuc',label:'Thuộc tổ chức (mã, nếu là tin đoàn thể)'},
-    {k:'doiTuong',label:'Gửi đến',hint:'Để trống hoặc "Toàn thôn" = công khai. Gửi riêng: Xóm:Tên xóm | Hộ:HD-0001 | NK:NK-00001 | Tổ chức:Mã — nhiều mục cách nhau dấu chấm phẩy. Tin gửi riêng chỉ người đăng nhập thuộc đối tượng mới xem được.',list:['Toàn thôn'].concat((D.xoms||[]).map(x=>'Xóm:'+x))},
+    {k:'chuyenMuc',label:'Chuyên mục',type:'select',opts:cmOpts}, {k:'toChuc',label:'Thuộc tổ chức (nếu là tin của đoàn thể)',type:'select',opts:tcOpts},
+    {k:'doiTuong',label:'Gửi đến',type:'select',opts:dtOpts,hint:'Tin gửi riêng chỉ người đăng nhập thuộc đối tượng mới xem được.'},
     {k:'trangThai',label:'Trạng thái',type:'select',opts:can('nd.duyet')?['Nháp','Đã xuất bản','Lưu trữ']:[['Nháp','Nháp'],['Đã xuất bản','Gửi duyệt để xuất bản'],['Lưu trữ','Lưu trữ']]},
     {k:'henDang',label:'Hẹn giờ đăng (dd/mm/yyyy HH:mm, để trống = đăng ngay)'}, {k:'hetHan',label:'Hết hiệu lực (dd/mm/yyyy, để trống = không hết hạn)'},
     {k:'ghim',label:'Ghim lên đầu',type:'select',opts:[['','Không'],['Có','Có']]}
   ], t ? Object.assign({}, t) : {trangThai:'Đã xuất bản'},
-  async o => { setD(await api('saveTb', o)); TBL = null; CD = null; closeSheet(); const x = D.tb.find(y=>y.tieuDe===o.tieuDe); toast(x && x.trangThai==='Chờ duyệt' ? 'Đã gửi chờ duyệt.' : 'Đã lưu thông báo.'); },
+  async o => { if (o.doiTuong === '__tay') { toast('Nhập mã hộ (HD-…) hoặc nhân khẩu (NK-…) vào ô bên dưới "Gửi đến".'); const x = $('#f_dtTay'); if (x) x.focus(); return; } if (o.doiTuong === '') o.doiTuong = 'Toàn thôn';
+    setD(await api('saveTb', o)); TBL = null; CD = null; closeSheet(); const x = D.tb.find(y=>y.tieuDe===o.tieuDe); toast(x && x.trangThai==='Chờ duyệt' ? 'Đã gửi chờ duyệt.' : 'Đã lưu thông báo.'); },
   t ? async () => { if (!ask('Xóa thông báo này?')) return; setD(await api('deleteTb',{ma:t.ma})); TBL = null; closeSheet(); toast('Đã xóa.'); } : null, 'Lưu');
   // 4.0.1: nút đăng rõ ràng – không phải tự chọn trạng thái
   { const sb = $('#sheetBody form button[type=submit]'); if (sb) { sb.textContent = 'Lưu (theo trạng thái đã chọn)'; sb.classList.add('ghost');
     sb.insertAdjacentHTML('beforebegin', `<button class="btn" type="button" onclick="$('#f_trangThai').value='Đã xuất bản';$('#sheetBody form').requestSubmit()">${ic('send')} ${can('nd.duyet') ? 'Đăng ngay lên app' : 'Gửi duyệt để đăng'}</button>`); } }
+  { const sel = $('#f_doiTuong'); if (sel) { sel.closest('.f').insertAdjacentHTML('beforeend', `<input id="f_dtTay" placeholder="VD: Hộ:HD-0001; NK:NK-00001" style="margin-top:8px;display:none">`);
+      const tay = $('#f_dtTay'), oTay = [...sel.options].find(o => o.textContent.startsWith('Khác:'));
+      sel.onchange = () => { tay.style.display = sel.selectedIndex === sel.options.length - 1 ? '' : 'none'; if (tay.style.display === '') tay.focus(); };
+      tay.oninput = () => { oTay.value = tay.value.trim() || '__tay'; }; } }
   { const fa = $('#f_anh'); if (fa) fa.closest('.f').insertAdjacentHTML('beforeend', `<div class="btns"><label class="btn ghost sm" style="cursor:pointer">${ic('image')} Chọn ảnh từ máy<input type="file" accept="image/*" hidden onchange="taiAnhTb(this.files[0])"></label><button type="button" class="btn ghost sm" onclick="$('#f_anh').value='';$('#tbAnhXem').innerHTML=''">Bỏ ảnh</button></div><div id="tbAnhXem">${t && tbAnh(t) ? `<img src="${esc(tbAnh(t))}" alt="" style="max-width:100%;border-radius:12px;margin-top:6px">` : ''}</div>`); }
   if (t && t.lichSu) $('#sheetBody').insertAdjacentHTML('beforeend', `<div class="card"><h3>Lịch sử chỉnh sửa</h3><div class="pre muted" style="font-size:13px">${esc(t.lichSu)}</div></div>`);
 }
