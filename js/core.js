@@ -101,7 +101,7 @@ const sesSet = v => { try { v == null ? sessionStorage.removeItem(NSK + 'ses') :
 try { ['ses', 'pub:info', 'pub:thongBao', 'pub:tinTuc'].forEach(k => { sessionStorage.removeItem(k); localStorage.removeItem(k); }); } catch (e) { }   // dọn khóa cũ dùng chung
 try { localStorage.removeItem('ses'); } catch (e) { }
 let SES = sesGet();
-const READ_ONLY = ['info', 'thongBao', 'tinTuc', 'getData', 'hoCuaToi', 'phanAnhCuaToi', 'bienDongCuaToi', 'xemAnh'];
+const READ_ONLY = ['info', 'thongBao', 'tinTuc', 'thoiTiet', 'getData', 'hoCuaToi', 'phanAnhCuaToi', 'bienDongCuaToi', 'xemAnh'];
 async function api(action, data, quiet) {
   if (!quiet) loading(true);
   try {
@@ -305,6 +305,22 @@ function baoRow(t) {
   return `<button class="brow" onclick="openTb(${A(t.ma)})"><span class="bd"><small>${esc(t.loai || 'Tin chung')} · ${esc(t.ngay)}</small><b>${esc(t.tieuDe)}</b><span class="sp">${esc(tbSapo(t, 90))}</span></span>
     <span class="bph ${a ? '' : 'noimg'} ${t.loai === 'Khẩn' ? 'khan' : ''}" style="${a ? `background-image:url('${a.replace(/'/g, '%27')}')` : ''}">${a ? '' : tbIcon(t)}</span></button>`;
 }
+/* 4.1.2: tin khu vực (Google Tin tức, trang xã) – mở bài gốc ở tab mới */
+function tinAnh(t) { return t.anh && /^https:\/\//.test(t.anh) ? t.anh : ''; }
+function baoTin(t, lead) {
+  const a = tinAnh(t), mau = SRC_C[t.nguon] || '#1e3a8a';
+  const ph = `<span class="bph ${a ? '' : 'noimg'}" style="${a ? `background-image:url('${a.replace(/'/g, '%27')}')` : `background:linear-gradient(135deg,${mau},#0a2a7a)`}">${a ? '' : `<span class="bsrc">${esc(t.nguon || 'Tin')}</span>`}</span>`;
+  const meta = `${esc(t.nguon || 'Tin')}${t.ngay ? ' · ' + esc(t.ngay) : ''}`;
+  return lead ? `<a class="blead" href="${esc(t.link)}" target="_blank" rel="noopener">${ph.replace('<span class="bph', '<div class="bph').replace(/<\/span>$/, '</div>')}<div class="bd"><div class="h"><span class="tag">${esc(t.nguon || 'Tin')}</span><span>${esc(t.ngay || '')}</span></div><b>${esc(t.tieuDe)}</b>${t.moTa ? `<p>${esc(t.moTa)}</p>` : ''}</div></a>`
+    : `<a class="brow" href="${esc(t.link)}" target="_blank" rel="noopener"><span class="bd"><small>${meta}</small><b>${esc(t.tieuDe)}</b>${t.moTa ? `<span class="sp">${esc(t.moTa)}</span>` : ''}</span>${ph}</a>`;
+}
+/* Bản tin gộp: tin thôn đăng (≤ 30 ngày) lên đầu, sau đó tin khu vực đã xếp ưu tiên ở máy chủ */
+function banTinGop(tb, tin, n) {
+  const moi = (tb || []).filter(t => t.ghim === 'Có' || daysAgo(t.ngay) <= 30).slice(0, 3).map(t => ({ k: 'tb', t }));
+  const ds = moi.concat((tin || []).map(t => ({ k: 'tin', t }))).slice(0, n || 6);
+  if (!ds.length) return '';
+  return `<div class="bao">${ds.map(({ k, t }, i) => k === 'tb' ? (i ? baoRow(t) : baoLead(t)) : baoTin(t, !i)).join('')}</div>`;
+}
 function banTin(list, nRow) { if (!list.length) return ''; const [l, ...r] = list; return `<div class="bao">${baoLead(l)}${r.slice(0, nRow == null ? 99 : nRow).map(baoRow).join('')}</div>`; }
 function newsCard(t) {
   const th = t.anh ? `<img src="${esc(t.anh)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.textContent=${A(t.nguon || 'Tin')};">` : esc(t.nguon || 'Tin');
@@ -413,13 +429,14 @@ function homNay() {
 let WX = null;
 const WMO = c => c === 0 ? 'Trời quang' : c <= 3 ? 'Nhiều mây' : c <= 48 ? 'Sương mù' : c <= 57 ? 'Mưa phùn' : c <= 67 ? 'Mưa' : c <= 77 ? 'Mưa đá' : c <= 82 ? 'Mưa rào' : c <= 99 ? 'Dông' : '';
 function loadWeather() {
-  const lat = parseFloat(INFO.ViDoThon), lng = parseFloat(INFO.KinhDoThon);
+  const lat = parseFloat(String(INFO.ViDoThon).replace(',', '.')), lng = parseFloat(String(INFO.KinhDoThon).replace(',', '.'));
   if (!isFinite(lat) || !isFinite(lng)) { WX = { msg: 'Chưa đặt tọa độ thôn' }; return; }
   const c = store.get('pub:wx'); if (c && Date.now() - c.t < 18e5) { WX = c.d; return; }
   if (loadWeather.busy) return; loadWeather.busy = true;
   fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code&timezone=Asia%2FHo_Chi_Minh`)
     .then(r => r.json()).then(j => { WX = { t: Math.round(j.current.temperature_2m), mo: WMO(j.current.weather_code) }; store.set('pub:wx', { t: Date.now(), d: WX }); })
-    .catch(() => { WX = { msg: 'Chưa kết nối' }; }).finally(() => { loadWeather.busy = false; if (S.tab === 'home') render(); });
+    .catch(() => api('thoiTiet', {}, true).then(o => { WX = o && o.nhiet != null ? { t: o.nhiet, mo: WMO(o.ma) } : { msg: (o && o.msg) || 'Chưa kết nối' }; if (WX.t != null) store.set('pub:wx', { t: Date.now(), d: WX }); }))   // 4.1.2: dự phòng qua máy chủ
+    .catch(() => { WX = { msg: 'Chưa kết nối' }; }).finally(() => { loadWeather.busy = false; if (WX && WX.msg === 'Chưa kết nối') setTimeout(() => { if (WX && WX.msg === 'Chưa kết nối') WX = null; }, 120000); if (S.tab === 'home') render(); });
 }
 
 /* ====================================================================

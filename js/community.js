@@ -42,6 +42,28 @@ function tcCay(ds, nsAll, inAn) {
   return `<div class="otree"><ul>${roots.map(node).join('')}</ul></div><p class="muted" style="font-size:12px">Khung liền: lãnh đạo, quản lý · Khung nét đứt: phối hợp.</p>`;
 }
 function inSoDo(ds, ns, tieuDe) { printHtml(`<h2 style="text-align:center">${esc(tieuDe || 'SƠ ĐỒ TỔ CHỨC ' + String(INFO.TenThon || 'Thôn Tân Hy').toUpperCase())}</h2>${tcCay(ds, ns, true)}<p style="font-size:11px">In từ ứng dụng Tân Hy 360 ngày ${new Date().toLocaleDateString('vi-VN')}.</p>`); }
+/* 4.1.2: sơ đồ khung cố định của thôn – luôn hiển thị; nhân sự đã xác nhận công khai thì điền tên, chưa có thì chỉ ghi chức danh */
+const SDK_DUOI = [['Chi hội Phụ nữ', /phu nu/], ['Chi hội Nông dân', /nong dan/], ['Chi đoàn Thanh niên', /thanh nien|chi doan/], ['Chi hội Cựu chiến binh', /cuu chien binh/], ['Chi hội Người cao tuổi', /cao tuoi/], ['Tổ công nghệ số cộng đồng', /cong nghe so|chuyen doi so/], ['Tổ an ninh, trật tự', /an ninh|trat tu/], ['Các xóm và tổ tự quản', /xom|tu quan/]];
+function soDoKhung(tc, ns) {
+  tc = tc || []; ns = ns || [];
+  const f = re => tc.find(t => re.test(t.ten || ''));
+  const cb = f(/chi bộ/i), bt = f(/ban thôn|ban điều hành|ban quản lý thôn/i), mt = f(/mặt trận/i);
+  const ten = (org, re) => { const n = org && ns.find(x => x.maToChuc === org.ma && re.test(x.chucDanh || '') && !x.trong && x.hoTen); return n ? ': ' + esc(n.hoTen) : ''; };
+  const hop = (org, cls, tieuDe, dong) => `<div class="sdk-box ${cls} ${org ? 'bam' : ''}" ${org ? `onclick="S.tcSel=${A(org.ma)};render()"` : ''}><b>${esc(tieuDe)}</b><span>${dong.join('<br>')}</span></div>`;
+  const thon = String(INFO.TenThon || 'Thôn Tân Hy').replace(/^thôn\s+/i, '');
+  const daDung = [cb, bt, mt].filter(Boolean).map(t => t.ma);
+  const duoi = SDK_DUOI.map(([n, re]) => ({ n, org: tc.find(t => daDung.indexOf(t.ma) < 0 && re.test(fold(t.ten))) }));
+  duoi.forEach(d => { if (d.org) daDung.push(d.org.ma); });   // mỗi tổ chức chỉ khớp một ô
+  tc.filter(t => daDung.indexOf(t.ma) < 0 && !t.chaMa).forEach(t => duoi.push({ n: t.ten, org: t }));
+  return `<div class="sdk">
+    ${hop(cb, 'do', 'CHI BỘ THÔN ' + thon.toUpperCase(), ['Bí thư Chi bộ' + ten(cb, /^bí thư/i)].concat(ten(cb, /phó bí thư/i) ? ['Phó Bí thư' + ten(cb, /phó bí thư/i)] : []))}
+    <div class="sdk-mui">${ic('chev', 18)}</div>
+    <div class="sdk-2">${hop(bt, 'xanh', 'BAN THÔN', ['Trưởng thôn' + ten(bt, /^trưởng thôn/i), 'Phó trưởng thôn' + (ten(bt, /phó trưởng thôn/i) || ' (nếu có)')])}${hop(mt, 'la', 'BAN CÔNG TÁC MẶT TRẬN', ['Trưởng ban' + ten(mt, /trưởng ban/i), 'Các thành viên'])}</div>
+    <div class="sdk-mui">${ic('chev', 18)}</div>
+    <div class="sdk-cap">Các tổ chức, lực lượng và đơn vị phối hợp</div>
+    <div class="sdk-2">${duoi.map(d => `<button class="sdk-o ${d.org ? 'bam' : ''}" ${d.org ? `onclick="S.tcSel=${A(d.org.ma)};render()"` : 'disabled'}>${esc(d.n)}</button>`).join('')}</div>
+    <p class="muted" style="font-size:12px;text-align:center;margin-top:10px">Nhân sự được cập nhật sau khi Chi bộ, Ban thôn xác nhận.</p></div>`;
+}
 function vToChucCN() {
   if (!TCD) { apiPublic('toChuc').then(d => { TCD = d; render(); }).catch(() => { TCD = { toChuc: [], nhanSu: [], tin: [] }; render(); }); return skel(3); }
   if (S.tcSel) { const t = TCD.toChuc.find(x => x.ma === S.tcSel); if (t) return vMotToChuc(t); }
@@ -49,8 +71,8 @@ function vToChucCN() {
   const ld = ns.filter(n => ccIdx(n.chucDanh) < 99 && (ccIdx(n.chucDanh) < 5 || !n.trong)).sort((a, b) => ccIdx(a.chucDanh) - ccIdx(b.chucDanh)).slice(0, 6);
   const tab = (k, t) => `<button class="chip ${v === k ? 'on' : ''}" onclick="S.tcView='${k}';render()">${t}</button>`;
   let body = '';
-  if (!tc.length) body = emptyArt('Thôn chưa cập nhật cơ cấu tổ chức.');
-  else if (v === 'cay') body = tcCay(tc, ns) + `<div class="btns"><button class="btn ghost sm" onclick="inSoDo(TCD.toChuc,TCD.nhanSu)">${ic('print')} In sơ đồ</button><button class="btn ghost sm" onclick="taiCSV('so-do-to-chuc.csv',['Tổ chức','Chức danh','Họ tên','Nhiệm kỳ'],TCD.nhanSu.map(n=>[(TCD.toChuc.find(t=>t.ma===n.maToChuc)||{}).ten||'',n.chucDanh,n.trong?'Chưa cập nhật nhân sự':n.hoTen,n.nhiemKy||'']))">${ic('download')} Tải danh sách</button></div>`;
+  if (v === 'cay') body = soDoKhung(tc, ns) + (!tc.length ? '' : `<details class="card" style="margin-top:10px"><summary><b>Sơ đồ chi tiết theo quan hệ lãnh đạo, phối hợp</b></summary>${tcCay(tc, ns)}</details>`) + (!tc.length ? '' : `<div class="btns"><button class="btn ghost sm" onclick="inSoDo(TCD.toChuc,TCD.nhanSu)">${ic('print')} In sơ đồ</button><button class="btn ghost sm" onclick="taiCSV('so-do-to-chuc.csv',['Tổ chức','Chức danh','Họ tên','Nhiệm kỳ'],TCD.nhanSu.map(n=>[(TCD.toChuc.find(t=>t.ma===n.maToChuc)||{}).ten||'',n.chucDanh,n.trong?'Chưa cập nhật nhân sự':n.hoTen,n.nhiemKy||'']))">${ic('download')} Tải danh sách</button></div>`);
+  else if (!tc.length) body = emptyArt('Thôn chưa cập nhật danh sách nhân sự công khai.');
   else if (v === 'ds') body = tc.map(t => `<div class="card"><h3 onclick="S.tcSel=${A(t.ma)};render()" style="cursor:pointer">${esc(t.ten)}</h3>${ns.filter(n => n.maToChuc === t.ma).map(n => `<button class="item" onclick="hoSoNS(${A(n.ma)})">${nsAv(n, 40)}<span class="t"><b>${nsTen(n)}</b><small>${esc(n.chucDanh)}${n.nhiemKy ? ' · ' + esc(n.nhiemKy) : ''}</small></span></button>`).join('') || '<p class="muted">Chưa cập nhật.</p>'}</div>`).join('');
   else body = `<div class="list">${tc.filter(t => t.lienHe).map(t => `<div class="item"><span class="t"><b>${esc(t.ten)}</b><small>${esc(t.lienHe)}</small></span></div>`).join('')}
     ${ns.filter(n => n.lienHe).map(n => `<div class="item">${nsAv(n, 40)}<span class="t"><b>${nsTen(n)}</b><small>${esc(n.chucDanh)} · ${esc(tcTen(n.maToChuc))}</small></span><a class="btn ghost sm" href="tel:${esc(n.lienHe)}">${ic('phone')} Gọi</a></div>`).join('')}</div>

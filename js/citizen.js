@@ -30,8 +30,7 @@ function vHome() {
   <div class="secx"><h2>Tiện ích</h2><button onclick="go('ti')">Tất cả ${ic('chev', 16)}</button></div>
   <div class="ugrid">${tiNoiBat().map(t => tiCell(t)).join('')}<button class="u" onclick="go('ti')"><i style="background:linear-gradient(140deg,#94a3b8,#334155)">${ic('grid', 24)}</i>Tất cả tiện ích</button></div>
   <div class="secx"><h2>Bản tin Tân Hy</h2><button onclick="go('tb',{tbSeg:'tb'})">Xem tất cả ${ic('chev', 16)}</button></div>
-  ${!TBL ? skel(2) : TBL.some(t => t !== khan) ? banTin(TBL.filter(t => t !== khan).slice(0, 4)) : emptyArt('Thôn chưa đăng bản tin nào.')}
-  ${(TTL || []).length ? `<div class="secx"><h2>Tin xã</h2><button onclick="go('tb',{tbSeg:'tin'})">Xem tất cả ${ic('chev', 16)}</button></div><div class="hscroll">${(TTL || []).slice(0, 6).map(t => `<a class="ncard" href="${esc(t.link)}" target="_blank" rel="noopener"><div class="th" style="${t.anh ? `background-image:url('${esc(t.anh)}')` : `background:${SRC_C[t.nguon] || '#475569'}`}">${t.anh ? '' : esc(t.nguon || 'Tin')}</div><div class="bd"><span class="tag">${esc(t.nguon || 'Tin')}</span><b>${esc(t.tieuDe)}</b><small>${esc(t.ngay)}</small></div></a>`).join('')}</div>` : ''}
+  ${!TBL ? skel(2) : banTinGop(TBL.filter(t => t !== khan), TTL, 7) || emptyArt('Chưa có bản tin, tin khu vực.')}
   <div class="secx"><h2>Kết nối</h2></div>${connLinks() || '<p class="muted">Thôn chưa cập nhật liên kết Zalo, Facebook.</p>'}`}`;
 }
 /* ---------- Tất cả tiện ích (ghim yêu thích) ---------- */
@@ -63,11 +62,11 @@ function vThongBao() {
   if (!TBL) { loadPublic(); return '<div class="empty">Đang tải…</div>'; }
   const seg = S.tbSeg, q = fold(S.q);
   let list;
-  if (seg === 'tin') list = (TTL || []).filter(t => !q || fold(t.tieuDe + ' ' + t.moTa).includes(q)).map(newsCard).join('');
+  if (seg === 'tin') { const ds = (TTL || []).filter(t => !q || fold(t.tieuDe + ' ' + (t.moTa || '')).includes(q)); list = ds.length ? `<div class="bao">${ds.map((t, i) => baoTin(t, !i)).join('')}</div>` : ''; }
   else { const ds = TBL.filter(t => (seg !== 'sk' || ['Họp thôn', 'Lịch công tác'].includes(t.loai)) && (!q || fold(t.tieuDe + ' ' + t.noiDung).includes(q))); list = seg === 'sk' ? ds.map(tbCard).join('') : banTin(ds); }
-  const segs = `<div class="seg">${[['tb', 'Bản tin'], ['tin', 'Tin xã'], ['sk', 'Lịch, sự kiện']].map(([k, l]) => `<button class="${seg === k ? 'on' : ''}" onclick="S.tbSeg=${A(k)};render()">${l}</button>`).join('')}</div>`;
+  const segs = `<div class="seg">${[['tb', 'Bản tin thôn'], ['tin', 'Tin khu vực'], ['sk', 'Lịch, sự kiện']].map(([k, l]) => `<button class="${seg === k ? 'on' : ''}" onclick="S.tbSeg=${A(k)};render()">${l}</button>`).join('')}</div>`;
   if (seg === 'sk') return segs + vSuKien() + `<h2>Thông báo lịch họp, công tác</h2><div class="list">${list || emptyArt('Chưa có lịch họp.')}</div>`;
-  return `${segs}${searchBox('Tìm…')}${seg === 'tb' ? (list || emptyArt('Chưa có bản tin.')) : `<div class="list">${list || emptyArt('Chưa có nội dung.')}</div>`}${seg === 'tin' ? connLinks() : ''}`;
+  return `${segs}${searchBox('Tìm…')}${seg === 'tb' || seg === 'tin' ? (list || emptyArt(seg === 'tin' ? 'Chưa lấy được tin khu vực. Kiểm tra mạng hoặc thử lại sau.' : 'Chưa có bản tin.')) : `<div class="list">${list || emptyArt('Chưa có nội dung.')}</div>`}${seg === 'tin' ? connLinks() : ''}`;
 }
 
 /* ---------- Tân Hy lắng nghe (phản ánh) ---------- */
