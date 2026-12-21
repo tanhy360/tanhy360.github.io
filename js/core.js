@@ -311,7 +311,7 @@ function baoTin(t, lead) {
   const a = tinAnh(t), mau = SRC_C[t.nguon] || '#1e3a8a';
   const ph = `<span class="bph ${a ? '' : 'noimg'}" style="${a ? `background-image:url('${a.replace(/'/g, '%27')}')` : `background:linear-gradient(135deg,${mau},#0a2a7a)`}">${a ? '' : `<span class="bsrc">${esc(t.nguon || 'Tin')}</span>`}</span>`;
   const meta = `${esc(t.nguon || 'Tin')}${t.ngay ? ' · ' + esc(t.ngay) : ''}`;
-  return lead ? `<a class="blead" href="${esc(t.link)}" target="_blank" rel="noopener">${ph.replace('<span class="bph', '<div class="bph').replace(/<\/span>$/, '</div>')}<div class="bd"><div class="h"><span class="tag">${esc(t.nguon || 'Tin')}</span><span>${esc(t.ngay || '')}</span></div><b>${esc(t.tieuDe)}</b>${t.moTa ? `<p>${esc(t.moTa)}</p>` : ''}</div></a>`
+  return lead ? `<a class="blead ${a ? '' : 'khonganh'}" href="${esc(t.link)}" target="_blank" rel="noopener">${a ? ph.replace('<span class="bph', '<div class="bph').replace(/<\/span>$/, '</div>') : ''}<div class="bd"><div class="h"><span class="tag">${esc(t.nguon || 'Tin')}</span><span>${esc(t.ngay || '')}</span></div><b>${esc(t.tieuDe)}</b>${t.moTa ? `<p>${esc(t.moTa)}</p>` : ''}</div></a>`
     : `<a class="brow" href="${esc(t.link)}" target="_blank" rel="noopener"><span class="bd"><small>${meta}</small><b>${esc(t.tieuDe)}</b>${t.moTa ? `<span class="sp">${esc(t.moTa)}</span>` : ''}</span>${ph}</a>`;
 }
 /* Bản tin gộp: tin thôn đăng (≤ 30 ngày) lên đầu, sau đó tin khu vực đã xếp ưu tiên ở máy chủ */
